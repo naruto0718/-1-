@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>📸📊 우리 반 1년 기억 뉴스</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Jua (제목/강조) & Noto Sans KR (본문) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-display: 'Jua', sans-serif;
+      --font-body: 'Noto Sans KR', sans-serif;
+    }
+    body {
+      font-family: var(--font-body);
+      background-color: #FFFDF7;
+      background-image: radial-gradient(#E5E0D5 1.2px, transparent 1.2px);
+      background-size: 24px 24px;
+      color: #2D3748;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .font-display {
+      font-family: var(--font-display);
+    }
+
+    /* 스크롤바 숨김 (네비게이션 등) */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 숫자 튕김 애니메이션 (아이스크림 점수판) */
+    @keyframes popBounce {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.38) rotate(-4deg); }
+      70% { transform: scale(0.92) rotate(2deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+    .animate-pop {
+      animation: popBounce 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* 도장 찍기 애니메이션 */
+    @keyframes stampSlam {
+      0% { transform: scale(2.4) rotate(-25deg); opacity: 0; }
+      60% { transform: scale(0.9) rotate(-8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-12deg); opacity: 1; }
+    }
+    .animate-stamp {
+      animation: stampSlam 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 뉴스 자막 티커 애니메이션 */
+    @keyframes tickerMove {
+      0% { transform: translateX(100%); }
+      100% { transform: translateX(-100%); }
+    }
+    .news-ticker {
+      display: inline-block;
+      white-space: nowrap;
+      animation: tickerMove 22s linear infinite;
+    }
+
+    /* 자석 칠판 / 책상 느낌 */
+    .desk-board {
+      background-color: #F7FAFC;
+      background-image:
+        linear-gradient(to right, rgba(203, 213, 224, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(203, 213, 224, 0.35) 1px, transparent 1px);
+      background-size: 28px 28px;
+      border: 4px solid #CBD5E0;
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.05), 0 8px 24px rgba(0,0,0,0.06);
+    }
+
+    /* 드래그 오버 하이라이트 */
+    .drop-active {
+      transform: scale(1.03);
+      box-shadow: 0 0 0 4px #F6AD55;
+    }
+
+    /* 인쇄용 스타일 */
+    @media print {
+      body { background: white !important; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      #news-overlay {
+        position: static !important;
+        overflow: visible !important;
+        height: auto !important;
+        background: white !important;
+        color: black !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== 상단 헤더 ==================== -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-amber-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="goToStep(1)">
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-2xl shadow-md">
+          📸
+        </div>
+        <div>
+          <h1 class="font-display text-xl sm:text-2xl text-slate-800 leading-tight">우리 반 1년 기억 뉴스</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-medium hidden sm:block">2학년 통합(기억) · 수학(표와 그래프) · 국어(매체) IB 프로젝트</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- 사진 관리(업로드) 버튼 -->
+        <button onclick="openPhotoManager()" class="flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-indigo-500 hover:bg-indigo-600 active:scale-95 text-white font-bold text-sm sm:text-base shadow-md transition">
+          <span>📷</span>
+          <span>사진 관리</span>
+          <span id="header-photo-count" class="ml-0.5 px-2 py-0.5 text-xs rounded-full bg-white/25">0</span>
+        </button>
+
+        <!-- 음소거 토글 버튼 -->
+        <button id="mute-btn" onclick="toggleMute()" title="효과음 켜기/끄기" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-100 hover:bg-amber-200 active:scale-95 flex items-center justify-center text-xl shadow-sm transition">
+          🔊
+        </button>
+      </div>
+    </div>
+
+    <!-- 6단계 스텝 네비게이션 바 -->
+    <nav class="bg-amber-50/90 border-t border-amber-100">
+      <div id="step-nav" class="max-w-7xl mx-auto px-2 sm:px-4 py-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+        <!-- JS로 동적 렌더링 -->
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== 메인 컨텐츠 영역 ==================== -->
+  <main id="stage-container" class="no-print flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+    <!-- 현재 단계 UI가 여기에 렌더링됩니다 -->
+  </main>
+
+  <!-- ==================== 토스트 알림 ==================== -->
+  <div id="toast-container" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== 모달 1: 사진 관리 & 업로드 ==================== -->
+  <div id="photo-manager-modal" class="no-print fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-6">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden border-4 border-indigo-100">
+      <div class="px-5 py-4 bg-indigo-50 border-b border-indigo-100 flex items-center justify-between">
+        <div>
+          <h2 class="font-display text-2xl text-indigo-900">📷 사진 관리 & 태블릿 자동 압축 업로드</h2>
+          <p class="text-xs sm:text-sm text-indigo-600">긴 변 최대 800px, JPEG 0.75로 자동 압축되어 브라우저에 안전하게 저장됩니다.</p>
+        </div>
+        <button onclick="closePhotoManager()" class="w-10 h-10 rounded-full bg-white hover:bg-slate-100 text-slate-600 font-bold text-xl shadow-sm">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto flex-1 space-y-5">
+        <!-- 업로드 드롭존 -->
+        <label class="block border-3 border-dashed border-indigo-300 hover:border-indigo-500 bg-indigo-50/50 hover:bg-indigo-50 rounded-3xl p-6 text-center cursor-pointer transition">
+          <input type="file" id="photo-upload-input" multiple accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+          <div class="text-4xl mb-2">📤</div>
+          <div class="font-display text-xl text-indigo-800">여기를 눌러 여러 장의 사진을 한 번에 올리세요!</div>
+          <div class="text-xs sm:text-sm text-slate-500 mt-1">스마트폰/태블릿 사진도 자동으로 가볍게 압축됩니다 (JPG, PNG, WebP)</div>
+        </label>
+
+        <!-- 압축 결과 리포트 -->
+        <div id="compression-report" class="hidden bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 text-sm text-emerald-900">
+          <!-- 동적 채움 -->
+        </div>
+
+        <!-- 관리 액션 버튼 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div class="font-bold text-slate-700">
+            저장된 사진: <span id="manager-photo-count" class="text-indigo-600">0</span>장
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="requestClearSamples()" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs sm:text-sm transition">
+              🧹 샘플 사진만 지우기
+            </button>
+            <button onclick="requestRestoreSamples()" class="px-3.5 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs sm:text-sm transition">
+              🎨 샘플 8장 다시 채우기
+            </button>
+            <button onclick="requestFullReset()" class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs sm:text-sm transition">
+              ⚠️ 전체 초기화
+            </button>
+          </div>
+        </div>
+
+        <!-- 사진 썸네일 리스트 -->
+        <div id="manager-photo-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          <!-- 동적 렌더링 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 모달 2: 사진 상세 & 에피소드 편집 ==================== -->
+  <div id="photo-detail-modal" class="no-print fixed inset-0 z-40 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-6">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden border-4 border-amber-200">
+      <div class="px-5 py-3.5 bg-amber-50 border-b border-amber-100 flex items-center justify-between">
+        <h3 class="font-display text-xl text-amber-900">🖼️ 사진 이야기 기록하기</h3>
+        <button onclick="closePhotoDetail()" class="w-9 h-9 rounded-full bg-white hover:bg-slate-100 font-bold text-slate-600">✕</button>
+      </div>
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-4">
+        <div class="rounded-2xl overflow-hidden bg-slate-100 flex items-center justify-center max-h-72">
+          <img id="detail-img" src="" alt="사진" class="max-h-72 w-auto object-contain">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-500 mb-1">사진 제목</label>
+            <input id="detail-title" type="text" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-amber-400 outline-none font-bold" placeholder="예: 즐거운 봄 소풍">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">언제인가요? (월)</label>
+            <input id="detail-month" type="text" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-amber-400 outline-none font-bold" placeholder="예: 4월">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 mb-1">계절 선택</label>
+          <div id="detail-season-btns" class="grid grid-cols-4 gap-2"></div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 mb-1">우리 반 에피소드 메모 (이때 무슨 일이 있었나요?)</label>
+          <textarea id="detail-memo" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-amber-400 outline-none" placeholder="친구들과 나눈 재미있는 이야기를 적어보세요!"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closePhotoDetail()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">취소</button>
+          <button onclick="savePhotoDetail()" class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-md">💾 저장하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 모달 3: 커스텀 확인 모달 (confirm 대체) ==================== -->
+  <div id="confirm-modal" class="no-print fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center border-4 border-rose-100">
+      <div class="text-4xl mb-3">🤔</div>
+      <h3 id="confirm-title" class="font-display text-xl text-slate-800 mb-2">확인해 주세요</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mb-6"></p>
+      <div class="flex gap-3 justify-center">
+        <button onclick="closeConfirmModal(false)" class="flex-1 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">취소</button>
+        <button onclick="closeConfirmModal(true)" class="flex-1 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 font-bold text-white shadow-md">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 오버레이: 생생 뉴스 발표 모드 ==================== -->
+  <div id="news-overlay" class="fixed inset-0 z-50 bg-slate-900 hidden flex-col overflow-y-auto">
+    <!-- JS로 동적 렌더링 -->
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. 전역 상수 & 초기 데이터 정의
+       ========================================================================= */
+    const STEPS = [
+      { id: 1, icon: '💭', label: '1. 기억 소환' },
+      { id: 2, icon: '🔍', label: '2. 사진 퀴즈' },
+      { id: 3, icon: '🧺', label: '3. 계절 분류 & 집계' },
+      { id: 4, icon: '⭐', label: '4. 베스트 컷' },
+      { id: 5, icon: '📊', label: '5. 표와 그래프 & 투표' },
+      { id: 6, icon: '📺', label: '6. IB 성찰 & 뉴스' }
+    ];
+
+    const SEASONS = [
+      { key: 'spring', name: '봄', icon: '🌸', bg: 'bg-pink-50', border: 'border-pink-300', badge: 'bg-pink-500', text: 'text-pink-700', hex: '#F472B6' },
+      { key: 'summer', name: '여름', icon: '☀️', bg: 'bg-sky-50', border: 'border-sky-300', badge: 'bg-sky-500', text: 'text-sky-700', hex: '#38BDF8' },
+      { key: 'autumn', name: '가을', icon: '🍂', bg: 'bg-amber-50', border: 'border-amber-300', badge: 'bg-amber-500', text: 'text-amber-700', hex: '#F59E0B' },
+      { key: 'winter', name: '겨울', icon: '❄️', bg: 'bg-indigo-50', border: 'border-indigo-300', badge: 'bg-indigo-500', text: 'text-indigo-700', hex: '#6366F1' }
+    ];
+
+    const TOYS = [
+      { id: 'bear', icon: '🧸', name: '곰인형' },
+      { id: 'car', icon: '🚗', name: '자동차' },
+      { id: 'block', icon: '🧩', name: '블록' },
+      { id: 'star', icon: '⭐', name: '별' },
+      { id: 'balloon', icon: '🎈', name: '풍선' },
+      { id: 'dino', icon: '🦖', name: '공룡' }
+    ];
+
+    const IB_PROFILES = [
+      { key: 'reflective', icon: '🪞', title: '성찰하는 사람', en: 'Reflective', color: 'from-purple-50 to-indigo-50', border: 'border-purple-200', badge: 'bg-purple-500', prompt: '1년 동안 내가 가장 많이 성장한 점이나 기억에 남는 배움은 무엇인가요?' },
+      { key: 'communicators', icon: '💬', title: '소통하는 사람', en: 'Communicators', color: 'from-emerald-50 to-teal-50', border: 'border-emerald-200', badge: 'bg-emerald-500', prompt: '친구들과 사진 이야기를 나누고 표와 그래프로 표현하며 잘 소통한 순간은?' },
+      { key: 'inquirers', icon: '🔎', title: '탐구자', en: 'Inquirers', color: 'from-amber-50 to-orange-50', border: 'border-amber-200', badge: 'bg-amber-500', prompt: '우리 반 기억을 조사하고 투표하면서 새롭게 궁금해진 점은 무엇인가요?' }
+    ];
+
+    const DEFAULT_QUESTIONS = [
+      "우리 말놀이 언제 했는지 기억나?",
+      "교생 선생님은 몇 월에 오셨더라?",
+      "올해 교실에서 가장 크게 웃었던 순간은 언제야?",
+      "봄 소풍 갔을 때 가장 맛있었던 간식은 무엇이었을까?",
+      "가을 운동회에서 우리 반이 가장 열심히 응원했던 경기는?",
+      "2학년이 되어 처음 만났던 날, 어떤 기분이 들었니?"
+    ];
+
+    /* =========================================================================
+       2. Web Audio API 효과음 엔진
+       ========================================================================= */
+    const SoundFX = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+      playTone(freq, duration, type = 'sine', volume = 0.15, delay = 0) {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+          gain.gain.setValueAtTime(volume, this.ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(this.ctx.currentTime + delay);
+          osc.stop(this.ctx.currentTime + delay + duration);
+        } catch (e) { /* 오디오 컨텍스트 예외 무시 */ }
+      },
+      click() { this.playTone(520, 0.08, 'triangle', 0.12); },
+      pop() {
+        this.playTone(440, 0.09, 'sine', 0.18, 0);
+        this.playTone(660, 0.12, 'sine', 0.18, 0.06);
+      },
+      toy() {
+        this.playTone(587.33, 0.08, 'triangle', 0.18, 0);
+        this.playTone(880, 0.14, 'triangle', 0.18, 0.07);
+      },
+      success() {
+        this.playTone(523.25, 0.12, 'triangle', 0.2, 0);
+        this.playTone(659.25, 0.12, 'triangle', 0.2, 0.1);
+        this.playTone(783.99, 0.14, 'triangle', 0.2, 0.2);
+        this.playTone(1046.5, 0.3, 'triangle', 0.22, 0.3);
+      },
+      stamp() {
+        this.playTone(180, 0.12, 'square', 0.14, 0);
+        this.playTone(320, 0.15, 'sine', 0.15, 0.05);
+      }
+    };
+
+    /* =========================================================================
+       3. IndexedDB 저장소 매니저
+       ========================================================================= */
+    const DBHelper = {
+      dbName: 'ClassMemoryNewsDB_v1',
+      storeName: 'appData',
+      db: null,
+      async open() {
+        if (this.db) return this.db;
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(this.dbName, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(this.storeName)) {
+              db.createObjectStore(this.storeName);
+            }
+          };
+          req.onsuccess = (e) => {
+            this.db = e.target.result;
+            resolve(this.db);
+          };
+          req.onerror = (e) => reject(e.target.error);
+        });
+      },
+      async save(key, value) {
+        try {
+          const db = await this.open();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.storeName, 'readwrite');
+            tx.objectStore(this.storeName).put(value, key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = (e) => reject(e.target.error);
+          });
+        } catch (err) {
+          console.error('IndexedDB 저장 오류:', err);
+        }
+      },
+      async load(key) {
+        try {
+          const db = await this.open();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.storeName, 'readonly');
+            const req = tx.objectStore(this.storeName).get(key);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = (e) => reject(e.target.error);
+          });
+        } catch (err) {
+          console.error('IndexedDB 로드 오류:', err);
+          return null;
+        }
+      },
+      async clearAll() {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(this.storeName, 'readwrite');
+          tx.objectStore(this.storeName).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = (e) => reject(e.target.error);
+        });
+      }
+    };
+
+    /* =========================================================================
+       4. 기본 샘플 사진 8장 자동 생성기 (Canvas 일러스트)
+       ========================================================================= */
+    function createSampleIllustration(emoji, title, month, bg1, bg2, accent) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 480;
+      const ctx = canvas.getContext('2d');
+
+      // 배경 그라데이션
+      const grad = ctx.createLinearGradient(0, 0, 640, 480);
+      grad.addColorStop(0, bg1);
+      grad.addColorStop(1, bg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 640, 480);
+
+      // 장식 원형 패턴
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.beginPath(); ctx.arc(100, 90, 75, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(560, 390, 95, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(540, 80, 45, 0, Math.PI * 2); ctx.fill();
+
+      // 폴라로이드 느낌 흰 테두리 카드
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.beginPath();
+      ctx.roundRect(70, 50, 500, 380, 28);
+      ctx.fill();
+
+      // 상단 월 배지
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.roundRect(100, 78, 92, 42, 21);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(month, 146, 100);
+
+      // 중앙 큰 일러스트 이모지
+      ctx.font = '135px sans-serif';
+      ctx.fillText(emoji, 320, 235);
+
+      // 하단 제목
+      ctx.fillStyle = '#2D3748';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.fillText(title, 320, 365);
+
+      return canvas.toDataURL('image/jpeg', 0.78);
+    }
+
+    function generateDefaultSamples() {
+      const specs = [
+        { id: 'sample-1', title: '신나는 봄 소풍', month: '4월', season: 'spring', emoji: '🌸🧺', bg1: '#FFE4E6', bg2: '#FBCFE8', accent: '#EC4899', memo: '벚꽃 아래에서 친구들과 도시락을 나눠 먹었어요!' },
+        { id: 'sample-2', title: '재미있는 말놀이 시간', month: '5월', season: 'spring', emoji: '🗣️🎈', bg1: '#FCE7F3', bg2: '#FEF3C7', accent: '#F472B6', memo: '끝말잇기와 수수께끼로 교실이 웃음바다가 되었어요.' },
+        { id: 'sample-3', title: '시원한 여름 물놀이', month: '7월', season: 'summer', emoji: '🏖️💦', bg1: '#E0F2FE', bg2: '#BAE6FD', accent: '#0284C7', memo: '물총 놀이를 하며 더위를 싹 날려버렸어요!' },
+        { id: 'sample-4', title: '교생 선생님과 함께', month: '6월', season: 'summer', emoji: '👩‍🏫💐', bg1: '#CFFAFE', bg2: '#A7F3D0', accent: '#0EA5E9', memo: '교생 선생님과 재미있는 만들기 수업을 했어요.' },
+        { id: 'sample-5', title: '으쌰으쌰 가을 운동회', month: '10월', season: 'autumn', emoji: '🏃‍♂️🚩', bg1: '#FEF3C7', bg2: '#FDE68A', accent: '#D97706', memo: '청팀 백팀 모두 목청껏 응원하며 달렸어요!' },
+        { id: 'sample-6', title: '가을 독서 축제', month: '9월', season: 'autumn', emoji: '📚🍁', bg1: '#FFEDD5', bg2: '#FED7AA', accent: '#EA580C', memo: '좋아하는 책 속 주인공으로 변신해 보았어요.' },
+        { id: 'sample-7', title: '하얀 겨울 눈사람', month: '12월', season: 'winter', emoji: '⛄❄️', bg1: '#E0E7FF', bg2: '#C7D2FE', accent: '#4F46E5', memo: '운동장에 쌓인 눈으로 커다란 눈사람을 만들었어요.' },
+        { id: 'sample-8', title: '반짝반짝 학예회', month: '11월', season: 'winter', emoji: '🎭🎶', bg1: '#EDE9FE', bg2: '#DDD6FE', accent: '#6366F1', memo: '부모님 앞에서 연습한 노래와 춤을 멋지게 선보였어요!' }
+      ];
+      return specs.map(s => ({
+        id: s.id,
+        title: s.title,
+        month: s.month,
+        season: s.season,
+        memo: s.memo,
+        isSample: true,
+        dataUrl: createSampleIllustration(s.emoji, s.title, s.month, s.bg1, s.bg2, s.accent)
+      }));
+    }
+
+    /* =========================================================================
+       5. 앱 상태 (State) 관리
+       ========================================================================= */
+    let state = {
+      currentStep: 1,
+      questions: [...DEFAULT_QUESTIONS],
+      currentQuestionIdx: 0,
+      photos: [],
+      // 2단계 퀴즈 상태 (비영속적 UI 상태 포함)
+      quiz: {
+        photoId: null,
+        mode: 'tiles', // 'tiles' | 'blur' | 'magnifier'
+        openedTiles: [],
+        blurLevel: 22,
+        revealed: false
+      },
+      // 3단계 아이스크림 점수판 수동 보정치
+      seasonBonus: { spring: 0, summer: 0, autumn: 0, winter: 0 },
+      // 4단계 모둠 설정 및 베스트 컷
+      groupCount: 4,
+      activeGroup: 1,
+      groupBestCuts: { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] },
+      // 5단계 표와 그래프 & 놀잇감 투표
+      graph: {
+        mode: 'bestcut', // 'bestcut' | 'season'
+        selectedToy: 'bear',
+        // 모둠별 그래프 제목/단위/투표 데이터
+        groupGraphs: {
+          1: { title: '1모둠이 뽑은 최고의 기억', unit: '명', votes: {} },
+          2: { title: '2모둠이 뽑은 최고의 기억', unit: '명', votes: {} },
+          3: { title: '3모둠이 뽑은 최고의 기억', unit: '명', votes: {} },
+          4: { title: '4모둠이 뽑은 최고의 기억', unit: '명', votes: {} },
+          5: { title: '5모둠이 뽑은 최고의 기억', unit: '명', votes: {} },
+          6: { title: '6모둠이 뽑은 최고의 기억', unit: '명', votes: {} }
+        },
+        seasonGraph: { title: '계절별 우리 반 추억 사진 수', unit: '장' }
+      },
+      // 6단계 IB 학습자상 성찰
+      ib: {
+        reflective: { stamped: false, text: '' },
+        communicators: { stamped: false, text: '' },
+        inquirers: { stamped: false, text: '' }
+      }
+    };
+
+    let editingPhotoId = null;
+    let confirmCallback = null;
+
+    async function saveState() {
+      await DBHelper.save('mainState', state);
+      updateHeaderBadge();
+    }
+
+    async function loadState() {
+      const saved = await DBHelper.load('mainState');
+      if (saved && saved.photos) {
+        state = { ...state, ...saved };
+      } else {
+        state.photos = generateDefaultSamples();
+        // 1모둠 기본 베스트 컷 4장 미리 세팅 (체험 편의성)
+        state.groupBestCuts[1] = state.photos.slice(0, 4).map(p => p.id);
+        await saveState();
+      }
+      updateHeaderBadge();
+    }
+
+    function updateHeaderBadge() {
+      const el = document.getElementById('header-photo-count');
+      if (el) el.textContent = state.photos.length;
+    }
+
+    /* =========================================================================
+       6. 공통 UI 유틸 (토스트, 확인 모달, 음소거)
+       ========================================================================= */
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-800 text-white',
+        success: 'bg-emerald-600 text-white',
+        warn: 'bg-amber-500 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `px-5 py-3 rounded-2xl shadow-xl font-bold text-sm sm:text-base transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      requestAnimationFrame(() => {
+        el.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 2400);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal(confirmed) {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (confirmed && confirmCallback) confirmCallback();
+      confirmCallback = null;
+    }
+
+    function toggleMute() {
+      SoundFX.muted = !SoundFX.muted;
+      document.getElementById('mute-btn').textContent = SoundFX.muted ? '🔇' : '🔊';
+      showToast(SoundFX.muted ? '효과음을 껐습니다.' : '효과음을 켰습니다! 🎵');
+    }
+
+    /* =========================================================================
+       7. 사진 업로드 & HTML5 Canvas 자동 압축 (긴 변 800px, JPEG 0.75)
+       ========================================================================= */
+    function openPhotoManager() {
+      SoundFX.click();
+      renderPhotoManagerGrid();
+      const modal = document.getElementById('photo-manager-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePhotoManager() {
+      const modal = document.getElementById('photo-manager-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      renderCurrentStep();
+    }
+
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const MAX_DIM = 800;
+            let { width, height } = img;
+            if (width > height && width > MAX_DIM) {
+              height = Math.round((height * MAX_DIM) / width);
+              width = MAX_DIM;
+            } else if (height >= width && height > MAX_DIM) {
+              width = Math.round((width * MAX_DIM) / height);
+              height = MAX_DIM;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+            // DataURL 대략적인 바이트 크기 계산
+            const compressedBytes = Math.round((dataUrl.length - 'data:image/jpeg;base64,'.length) * 0.75);
+            resolve({
+              dataUrl,
+              originalBytes: file.size,
+              compressedBytes,
+              name: file.name.replace(/\.[^/.]+$/, '')
+            });
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function formatKB(bytes) {
+      if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+    }
+
+    async function handlePhotoUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      let totalOrig = 0;
+      let totalComp = 0;
+      let addedCount = 0;
+
+      for (const file of files) {
+        if (!file.type.startsWith('image/')) continue;
+        try {
+          const res = await compressImageFile(file);
+          totalOrig += res.originalBytes;
+          totalComp += res.compressedBytes;
+          state.photos.push({
+            id: 'photo-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            title: res.name.slice(0, 20) || '우리 반 추억',
+            month: '',
+            season: null, // 미분류
+            memo: '',
+            isSample: false,
+            dataUrl: res.dataUrl
+          });
+          addedCount++;
+        } catch (err) {
+          console.error('이미지 압축 실패:', err);
+        }
+      }
+
+      event.target.value = '';
+      if (addedCount > 0) {
+        await saveState();
+        SoundFX.success();
+        const savedPercent = totalOrig > 0 ? Math.max(0, Math.round((1 - totalComp / totalOrig) * 100)) : 0;
+        const report = document.getElementById('compression-report');
+        report.classList.remove('hidden');
+        report.innerHTML = `
+          <div class="font-bold text-base mb-1">✅ ${addedCount}장의 사진이 태블릿 최적화로 압축 저장되었습니다!</div>
+          <div class="flex flex-wrap gap-3 text-xs sm:text-sm">
+            <span>원본 용량: <strong>${formatKB(totalOrig)}</strong></span>
+            <span>→</span>
+            <span>압축 후 용량: <strong class="text-emerald-700">${formatKB(totalComp)}</strong></span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 font-bold">용량 ${savedPercent}% 절감!</span>
+          </div>
+        `;
+        renderPhotoManagerGrid();
+        showToast(`${addedCount}장 업로드 완료!`, 'success');
+      }
+    }
+
+    function renderPhotoManagerGrid() {
+      document.getElementById('manager-photo-count').textContent = state.photos.length;
+      const grid = document.getElementById('manager-photo-grid');
+      if (!state.photos.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400 font-bold">등록된 사진이 없습니다. 위에서 사진을 올려주세요!</div>`;
+        return;
+      }
+      grid.innerHTML = state.photos.map(p => {
+        const sObj = SEASONS.find(s => s.key === p.season);
+        return `
+          <div class="relative group bg-slate-50 rounded-2xl overflow-hidden border-2 border-slate-200 shadow-sm">
+            <img src="${p.dataUrl}" alt="${p.title}" class="w-full h-28 object-cover">
+            <div class="p-2">
+              <div class="font-bold text-xs text-slate-800 truncate">${p.title}</div>
+              <div class="text-[11px] text-slate-500 flex items-center justify-between mt-0.5">
+                <span>${sObj ? sObj.icon + ' ' + sObj.name : '미분류'}</span>
+                ${p.isSample ? '<span class="px-1.5 py-0.2 bg-amber-100 text-amber-700 rounded text-[10px]">샘플</span>' : ''}
+              </div>
+            </div>
+            <button onclick="deletePhoto('${p.id}')" title="삭제" class="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-rose-500/90 hover:bg-rose-600 text-white text-xs font-bold shadow">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function deletePhoto(id) {
+      state.photos = state.photos.filter(p => p.id !== id);
+      Object.keys(state.groupBestCuts).forEach(g => {
+        state.groupBestCuts[g] = state.groupBestCuts[g].filter(pid => pid !== id);
+      });
+      await saveState();
+      SoundFX.click();
+      renderPhotoManagerGrid();
+    }
+
+    function requestClearSamples() {
+      openConfirmModal('샘플 사진 지우기', '기본 제공된 샘플 사진만 모두 삭제할까요? 직접 올린 사진은 유지됩니다.', async () => {
+        const sampleIds = new Set(state.photos.filter(p => p.isSample).map(p => p.id));
+        state.photos = state.photos.filter(p => !p.isSample);
+        Object.keys(state.groupBestCuts).forEach(g => {
+          state.groupBestCuts[g] = state.groupBestCuts[g].filter(pid => !sampleIds.has(pid));
+        });
+        await saveState();
+        renderPhotoManagerGrid();
+        showToast('샘플 사진을 모두 지웠습니다.', 'info');
+      });
+    }
+
+    async function requestRestoreSamples() {
+      const existingIds = new Set(state.photos.map(p => p.id));
+      const samples = generateDefaultSamples().filter(s => !existingIds.has(s.id));
+      state.photos = [...samples, ...state.photos];
+      await saveState();
+      SoundFX.pop();
+      renderPhotoManagerGrid();
+      showToast('샘플 사진 8장을 채웠습니다!', 'success');
+    }
+
+    function requestFullReset() {
+      openConfirmModal('전체 초기화', '모든 사진, 투표, 성찰 기록이 처음 상태로 초기화됩니다. 계속할까요?', async () => {
+        await DBHelper.clearAll();
+        location.reload();
+      });
+    }
+
+    /* =========================================================================
+       8. 사진 상세/에피소드 편집 모달
+       ========================================================================= */
+    function openPhotoDetail(photoId) {
+      const photo = state.photos.find(p => p.id === photoId);
+      if (!photo) return;
+      editingPhotoId = photoId;
+      document.getElementById('detail-img').src = photo.dataUrl;
+      document.getElementById('detail-title').value = photo.title || '';
+      document.getElementById('detail-month').value = photo.month || '';
+      document.getElementById('detail-memo').value = photo.memo || '';
+      renderDetailSeasonButtons(photo.season);
+
+      const modal = document.getElementById('photo-detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      SoundFX.click();
+    }
+
+    let tempDetailSeason = null;
+    function renderDetailSeasonButtons(selected) {
+      tempDetailSeason = selected;
+      const box = document.getElementById('detail-season-btns');
+      box.innerHTML = SEASONS.map(s => `
+        <button type="button" onclick="renderDetailSeasonButtons('${s.key}')"
+          class="py-2 rounded-xl border-2 font-bold text-sm transition ${selected === s.key ? `${s.badge} text-white border-transparent shadow-md` : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">
+          ${s.icon} ${s.name}
+        </button>
+      `).join('');
+    }
+
+    function closePhotoDetail() {
+      const modal = document.getElementById('photo-detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      editingPhotoId = null;
+    }
+
+    async function savePhotoDetail() {
+      const photo = state.photos.find(p => p.id === editingPhotoId);
+      if (photo) {
+        photo.title = document.getElementById('detail-title').value.trim() || '우리 반 추억';
+        photo.month = document.getElementById('detail-month').value.trim();
+        photo.season = tempDetailSeason;
+        photo.memo = document.getElementById('detail-memo').value.trim();
+        await saveState();
+        SoundFX.pop();
+        showToast('사진 이야기를 저장했어요! ✨', 'success');
+      }
+      closePhotoDetail();
+      renderCurrentStep();
+    }
+
+    /* =========================================================================
+       9. 네비게이션 및 단계 라우터
+       ========================================================================= */
+    function renderStepNav() {
+      const nav = document.getElementById('step-nav');
+      nav.innerHTML = STEPS.map(s => {
+        const active = state.currentStep === s.id;
+        return `
+          <button onclick="goToStep(${s.id})"
+            class="shrink-0 flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-2xl font-display text-sm sm:text-base transition-all ${
+              active
+                ? 'bg-amber-500 text-white shadow-md scale-[1.03]'
+                : 'bg-white text-slate-600 hover:bg-amber-100 border border-amber-200/70'
+            }">
+            <span>${s.icon}</span>
+            <span>${s.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    async function goToStep(stepId) {
+      state.currentStep = stepId;
+      SoundFX.click();
+      await saveState();
+      renderStepNav();
+      renderCurrentStep();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderCurrentStep() {
+      const container = document.getElementById('stage-container');
+      switch (state.currentStep) {
+        case 1: renderStep1(container); break;
+        case 2: renderStep2(container); break;
+        case 3: renderStep3(container); break;
+        case 4: renderStep4(container); break;
+        case 5: renderStep5(container); break;
+        case 6: renderStep6(container); break;
+      }
+    }
+
+    /* =========================================================================
+       [1단계] 기억 소환 - 질문 카드
+       ========================================================================= */
+    function renderStep1(container) {
+      if (state.currentQuestionIdx >= state.questions.length) state.currentQuestionIdx = 0;
+      const q = state.questions[state.currentQuestionIdx] || '질문을 추가해 보세요!';
+
+      container.innerHTML = `
+        <div class="max-w-4xl mx-auto space-y-6">
+          <div class="text-center">
+            <span class="inline-block px-4 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-sm mb-2">1단계 · 자료 없이 떠올리기</span>
+            <h2 class="font-display text-3xl sm:text-4xl text-slate-800">💭 우리 반 기억 소환 질문 카드</h2>
+            <p class="text-slate-500 mt-1">사진을 보기 전에 머릿속 기억만으로 친구들과 이야기를 나누어 보아요!</p>
+          </div>
+
+          <!-- 메인 질문 카드 -->
+          <div class="relative bg-gradient-to-br from-amber-50 via-white to-orange-50 border-4 border-amber-300 rounded-[2rem] p-8 sm:p-14 shadow-xl text-center min-h-[260px] flex flex-col items-center justify-center">
+            <div class="absolute top-4 left-5 px-3.5 py-1 rounded-full bg-amber-400 text-white font-display text-base shadow-sm">
+              질문 ${state.questions.length ? state.currentQuestionIdx + 1 : 0} / ${state.questions.length}
+            </div>
+            <div class="text-5xl mb-4">💡</div>
+            <div class="font-display text-2xl sm:text-4xl text-slate-800 leading-snug break-keep">
+              "${q}"
+            </div>
+          </div>
+
+          <!-- 이전 / 다음 버튼 -->
+          <div class="flex items-center justify-center gap-4">
+            <button onclick="prevQuestion()" class="px-6 py-3.5 rounded-2xl bg-white hover:bg-amber-50 border-2 border-amber-300 font-display text-xl text-amber-900 shadow-sm active:scale-95 transition">
+              ◀ 이전 질문
+            </button>
+            <button onclick="nextQuestion()" class="px-8 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 font-display text-xl text-white shadow-md active:scale-95 transition">
+              다음 질문 ▶
+            </button>
+          </div>
+
+          <!-- 질문 추가 및 목록 관리 -->
+          <div class="bg-white rounded-3xl border-2 border-slate-200 p-5 shadow-sm space-y-4">
+            <h3 class="font-display text-xl text-slate-700">✏️ 우리 반 질문 직접 추가하기</h3>
+            <div class="flex gap-2">
+              <input id="new-question-input" type="text" placeholder="예: 여름 방학 전에 했던 가장 재미있던 놀이는?"
+                class="flex-1 px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-amber-400 outline-none text-base"
+                onkeydown="if(event.key==='Enter') addQuestion()">
+              <button onclick="addQuestion()" class="px-5 py-3 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-bold shadow transition">추가</button>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-2">
+              ${state.questions.map((item, idx) => `
+                <div class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium border ${idx === state.currentQuestionIdx ? 'bg-amber-100 border-amber-400 text-amber-900 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+                  <button onclick="selectQuestion(${idx})" class="text-left">${idx + 1}. ${item}</button>
+                  <button onclick="deleteQuestion(${idx})" class="text-rose-400 hover:text-rose-600 font-bold ml-1">✕</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function prevQuestion() {
+      if (!state.questions.length) return;
+      state.currentQuestionIdx = (state.currentQuestionIdx - 1 + state.questions.length) % state.questions.length;
+      SoundFX.click();
+      await saveState();
+      renderStep1(document.getElementById('stage-container'));
+    }
+    async function nextQuestion() {
+      if (!state.questions.length) return;
+      state.currentQuestionIdx = (state.currentQuestionIdx + 1) % state.questions.length;
+      SoundFX.pop();
+      await saveState();
+      renderStep1(document.getElementById('stage-container'));
+    }
+    async function selectQuestion(idx) {
+      state.currentQuestionIdx = idx;
+      SoundFX.click();
+      await saveState();
+      renderStep1(document.getElementById('stage-container'));
+    }
+    async function addQuestion() {
+      const input = document.getElementById('new-question-input');
+      const val = input.value.trim();
+      if (!val) return;
+      state.questions.push(val);
+      state.currentQuestionIdx = state.questions.length - 1;
+      await saveState();
+      SoundFX.pop();
+      renderStep1(document.getElementById('stage-container'));
+    }
+    async function deleteQuestion(idx) {
+      state.questions.splice(idx, 1);
+      if (state.currentQuestionIdx >= state.questions.length) state.currentQuestionIdx = Math.max(0, state.questions.length - 1);
+      await saveState();
+      SoundFX.click();
+      renderStep1(document.getElementById('stage-container'));
+    }
+
+    /* =========================================================================
+       [2단계] 사진 퀴즈 - 매체로 추억 소환
+       ========================================================================= */
+    function renderStep2(container) {
+      if (!state.photos.length) {
+        container.innerHTML = `<div class="text-center py-20 font-display text-2xl text-slate-400">먼저 상단의 [📷 사진 관리]에서 사진을 올려주세요!</div>`;
+        return;
+      }
+      if (!state.quiz.photoId || !state.photos.some(p => p.id === state.quiz.photoId)) {
+        state.quiz.photoId = state.photos[0].id;
+      }
+      const photo = state.photos.find(p => p.id === state.quiz.photoId);
+      const sObj = SEASONS.find(s => s.key === photo.season);
+
+      container.innerHTML = `
+        <div class="max-w-5xl mx-auto space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="inline-block px-3.5 py-1 rounded-full bg-indigo-100 text-indigo-800 font-bold text-xs mb-1">2단계 · 국어(매체) 연동</span>
+              <h2 class="font-display text-2xl sm:text-3xl text-slate-800">🔍 이 사진은 언제, 무슨 활동일까?</h2>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="pickRandomQuiz()" class="px-4 py-2.5 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-bold shadow active:scale-95 transition">🎲 랜덤 퀴즈</button>
+              <button onclick="revealQuizAnswer()" class="px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-display text-lg shadow-md active:scale-95 transition">🎉 정답 공개!</button>
+            </div>
+          </div>
+
+          <!-- 3가지 가림 모드 선택 -->
+          <div class="bg-white rounded-2xl border-2 border-slate-200 p-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-2">
+              <button onclick="setQuizMode('tiles')" class="px-4 py-2 rounded-xl font-bold text-sm transition ${state.quiz.mode === 'tiles' ? 'bg-amber-500 text-white shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">🧩 9칸 타일 가리기</button>
+              <button onclick="setQuizMode('blur')" class="px-4 py-2 rounded-xl font-bold text-sm transition ${state.quiz.mode === 'blur' ? 'bg-amber-500 text-white shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">🌫️ 흐리게 보기</button>
+              <button onclick="setQuizMode('magnifier')" class="px-4 py-2 rounded-xl font-bold text-sm transition ${state.quiz.mode === 'magnifier' ? 'bg-amber-500 text-white shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">🔎 돋보기 탐색</button>
+            </div>
+            ${state.quiz.mode === 'blur' && !state.quiz.revealed ? `
+              <div class="flex items-center gap-2 text-sm font-bold text-slate-600">
+                <span>흐림 강도:</span>
+                <input type="range" min="0" max="35" value="${state.quiz.blurLevel}" oninput="updateQuizBlur(this.value)" class="w-32 accent-amber-500">
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- 퀴즈 스테이지 -->
+          <div class="bg-slate-900 rounded-3xl p-4 sm:p-6 shadow-xl flex flex-col items-center">
+            <div id="quiz-canvas-wrap" class="relative w-full max-w-2xl aspect-[4/3] rounded-2xl overflow-hidden bg-slate-800 select-none touch-none">
+              <img id="quiz-img" src="${photo.dataUrl}" alt="퀴즈 사진"
+                class="w-full h-full object-contain transition-all duration-300"
+                style="${!state.quiz.revealed && state.quiz.mode === 'blur' ? `filter: blur(${state.quiz.blurLevel}px)` : ''}">
+
+              <!-- 모드 1: 9칸 타일 -->
+              ${!state.quiz.revealed && state.quiz.mode === 'tiles' ? `
+                <div class="absolute inset-0 grid grid-cols-3 grid-rows-3 gap-1 p-1">
+                  ${[0,1,2,3,4,5,6,7,8].map(i => {
+                    const opened = state.quiz.openedTiles.includes(i);
+                    return `
+                      <button onclick="openQuizTile(${i})"
+                        class="rounded-xl flex items-center justify-center font-display text-3xl transition-all duration-300 ${
+                          opened ? 'opacity-0 pointer-events-none scale-75' : 'bg-gradient-to-br from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-white shadow-inner border-2 border-white/40'
+                        }">
+                        ${i + 1}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
+
+              <!-- 모드 3: 돋보기 마스크 -->
+              ${!state.quiz.revealed && state.quiz.mode === 'magnifier' ? `
+                <div id="magnifier-mask" class="absolute inset-0 cursor-crosshair"
+                  style="background: radial-gradient(circle 85px at 50% 50%, transparent 0%, rgba(15,23,42,0.97) 100%);">
+                  <div class="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-bold pointer-events-none">
+                    👆 손가락이나 마우스로 문질러서 찾아보세요!
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- 정답 배너 -->
+            ${state.quiz.revealed ? `
+              <div class="mt-4 w-full max-w-2xl bg-emerald-500 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2 animate-pop">
+                <div>
+                  <div class="text-xs font-bold opacity-90">정답 공개!</div>
+                  <div class="font-display text-2xl sm:text-3xl">${photo.title}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${photo.month ? `<span class="px-3 py-1 rounded-full bg-white/25 font-bold">${photo.month}</span>` : ''}
+                  ${sObj ? `<span class="px-3 py-1 rounded-full bg-white text-slate-800 font-bold">${sObj.icon} ${sObj.name}</span>` : ''}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- 사진 선택 썸네일 바 -->
+          <div class="bg-white rounded-2xl border-2 border-slate-200 p-3">
+            <div class="text-xs font-bold text-slate-500 mb-2">다른 사진으로 퀴즈 내기:</div>
+            <div class="flex gap-2 overflow-x-auto pb-1">
+              ${state.photos.map(p => `
+                <button onclick="selectQuizPhoto('${p.id}')" class="shrink-0 w-20 h-16 rounded-xl overflow-hidden border-3 transition ${p.id === photo.id ? 'border-indigo-500 scale-105 shadow' : 'border-transparent opacity-70 hover:opacity-100'}">
+                  <img src="${p.dataUrl}" class="w-full h-full object-cover">
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      // 돋보기 이벤트 바인딩
+      if (!state.quiz.revealed && state.quiz.mode === 'magnifier') {
+        const mask = document.getElementById('magnifier-mask');
+        const moveSpot = (clientX, clientY) => {
+          const rect = mask.getBoundingClientRect();
+          const x = ((clientX - rect.left) / rect.width) * 100;
+          const y = ((clientY - rect.top) / rect.height) * 100;
+          mask.style.background = `radial-gradient(circle 85px at ${x}% ${y}%, transparent 0%, rgba(15,23,42,0.97) 100%)`;
+        };
+        mask.addEventListener('mousemove', e => moveSpot(e.clientX, e.clientY));
+        mask.addEventListener('touchmove', e => {
+          e.preventDefault();
+          if (e.touches[0]) moveSpot(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+      }
+    }
+
+    function setQuizMode(mode) {
+      state.quiz.mode = mode;
+      state.quiz.openedTiles = [];
+      state.quiz.revealed = false;
+      SoundFX.click();
+      renderStep2(document.getElementById('stage-container'));
+    }
+    function openQuizTile(idx) {
+      if (!state.quiz.openedTiles.includes(idx)) {
+        state.quiz.openedTiles.push(idx);
+        SoundFX.pop();
+        renderStep2(document.getElementById('stage-container'));
+      }
+    }
+    function updateQuizBlur(val) {
+      state.quiz.blurLevel = Number(val);
+      const img = document.getElementById('quiz-img');
+      if (img) img.style.filter = `blur(${val}px)`;
+    }
+    function selectQuizPhoto(id) {
+      state.quiz.photoId = id;
+      state.quiz.openedTiles = [];
+      state.quiz.revealed = false;
+      SoundFX.click();
+      renderStep2(document.getElementById('stage-container'));
+    }
+    function pickRandomQuiz() {
+      if (state.photos.length < 2) return;
+      const others = state.photos.filter(p => p.id !== state.quiz.photoId);
+      const pick = others[Math.floor(Math.random() * others.length)];
+      selectQuizPhoto(pick.id);
+    }
+    function revealQuizAnswer() {
+      state.quiz.revealed = true;
+      SoundFX.success();
+      renderStep2(document.getElementById('stage-container'));
+    }
+
+    /* =========================================================================
+       [3단계] 계절 분류 & 아이스크림 점수판 실시간 집계
+       ========================================================================= */
+    function getSeasonCount(seasonKey) {
+      const classified = state.photos.filter(p => p.season === seasonKey).length;
+      return Math.max(0, classified + (state.seasonBonus[seasonKey] || 0));
+    }
+
+    function renderStep3(container) {
+      const unclassified = state.photos.filter(p => !p.season);
+
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="inline-block px-3.5 py-1 rounded-full bg-pink-100 text-pink-800 font-bold text-xs mb-1">3단계 · 실시간 집계</span>
+              <h2 class="font-display text-2xl sm:text-3xl text-slate-800">🧺 계절별 사진 분류 & 아이스크림 점수판</h2>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500">사진을 터치해 이야기를 적거나, 계절 바구니로 분류해 보세요!</p>
+          </div>
+
+          <!-- 상단: 아이스크림 점수판 스타일 실시간 카운터 -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            ${SEASONS.map(s => {
+              const cnt = getSeasonCount(s.key);
+              return `
+                <div class="${s.bg} border-3 ${s.border} rounded-3xl p-4 shadow-md flex flex-col items-center text-center relative overflow-hidden">
+                  <div class="text-3xl mb-1">${s.icon}</div>
+                  <div class="font-display text-xl ${s.text}">${s.name}</div>
+                  <div id="score-${s.key}" class="font-display text-5xl text-slate-800 my-2">${cnt}</div>
+                  <div class="flex items-center gap-2 mt-1">
+                    <button onclick="adjustSeasonBonus('${s.key}', -1)" class="w-9 h-9 rounded-full bg-white hover:bg-slate-100 border border-slate-200 font-bold text-lg shadow-sm active:scale-90">-</button>
+                    <button onclick="adjustSeasonBonus('${s.key}', 1)" class="w-9 h-9 rounded-full ${s.badge} hover:opacity-90 text-white font-bold text-lg shadow-sm active:scale-90">+</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- 미분류 사진 바 -->
+          ${unclassified.length ? `
+            <div class="bg-white rounded-3xl border-2 border-dashed border-amber-300 p-4 space-y-3">
+              <div class="font-display text-lg text-amber-800">📦 아직 계절을 정하지 않은 사진 (${unclassified.length}장)</div>
+              <div class="flex gap-3 overflow-x-auto pb-2">
+                ${unclassified.map(p => renderClassifyCard(p)).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- 4개 계절 바구니 (드래그 앤 드롭 지원) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${SEASONS.map(s => {
+              const list = state.photos.filter(p => p.season === s.key);
+              return `
+                <div ondragover="event.preventDefault(); this.classList.add('drop-active')"
+                     ondragleave="this.classList.remove('drop-active')"
+                     ondrop="handleSeasonDrop(event, '${s.key}'); this.classList.remove('drop-active')"
+                     class="${s.bg} border-3 ${s.border} rounded-3xl p-4 min-h-[180px] transition-all">
+                  <div class="flex items-center justify-between mb-3">
+                    <div class="font-display text-xl ${s.text}">${s.icon} ${s.name} 바구니</div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-white/80 font-bold text-xs ${s.text}">${list.length}장</span>
+                  </div>
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    ${list.length ? list.map(p => renderClassifyCard(p)).join('') : `<div class="col-span-full text-center py-8 text-slate-400 text-sm font-bold">여기로 사진을 옮겨주세요</div>`}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderClassifyCard(p) {
+      return `
+        <div draggable="true" ondragstart="event.dataTransfer.setData('text/plain', '${p.id}')"
+             class="bg-white rounded-2xl overflow-hidden border-2 border-slate-200 shadow-sm flex flex-col shrink-0 w-36 sm:w-auto">
+          <div onclick="openPhotoDetail('${p.id}')" class="relative cursor-pointer group">
+            <img src="${p.dataUrl}" class="w-full h-24 object-cover">
+            <div class="absolute inset-0 bg-black/0 group-hover:bg-black/25 flex items-center justify-center transition">
+              <span class="opacity-0 group-hover:opacity-100 bg-white/90 text-slate-800 text-[11px] font-bold px-2 py-0.5 rounded-full">✏️ 이야기</span>
+            </div>
+          </div>
+          <div class="p-2 flex-1 flex flex-col justify-between gap-1.5">
+            <div class="font-bold text-xs text-slate-800 truncate">${p.title}</div>
+            <div class="grid grid-cols-4 gap-1">
+              ${SEASONS.map(s => `
+                <button onclick="assignSeason('${p.id}', '${s.key}')" title="${s.name}"
+                  class="py-1 rounded-lg text-xs transition ${p.season === s.key ? `${s.badge} text-white` : 'bg-slate-100 hover:bg-slate-200'}">
+                  ${s.icon}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function assignSeason(photoId, seasonKey) {
+      const photo = state.photos.find(p => p.id === photoId);
+      if (!photo) return;
+      photo.season = seasonKey;
+      await saveState();
+      SoundFX.pop();
+      renderStep3(document.getElementById('stage-container'));
+      const scoreEl = document.getElementById('score-' + seasonKey);
+      if (scoreEl) {
+        scoreEl.classList.remove('animate-pop');
+        void scoreEl.offsetWidth;
+        scoreEl.classList.add('animate-pop');
+      }
+    }
+
+    function handleSeasonDrop(event, seasonKey) {
+      event.preventDefault();
+      const photoId = event.dataTransfer.getData('text/plain');
+      if (photoId) assignSeason(photoId, seasonKey);
+    }
+
+    async function adjustSeasonBonus(seasonKey, delta) {
+      const current = getSeasonCount(seasonKey);
+      if (current + delta < 0) return;
+      state.seasonBonus[seasonKey] = (state.seasonBonus[seasonKey] || 0) + delta;
+      await saveState();
+      SoundFX.pop();
+      const scoreEl = document.getElementById('score-' + seasonKey);
+      if (scoreEl) {
+        scoreEl.textContent = getSeasonCount(seasonKey);
+        scoreEl.classList.remove('animate-pop');
+        void scoreEl.offsetWidth;
+        scoreEl.classList.add('animate-pop');
+      }
+    }
+
+    /* =========================================================================
+       [4단계] 모둠별 베스트 컷 선정
+       ========================================================================= */
+    function renderStep4(container) {
+      const g = state.activeGroup;
+      const selectedIds = state.groupBestCuts[g] || [];
+      const selectedPhotos = selectedIds.map(id => state.photos.find(p => p.id === id)).filter(Boolean);
+
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="inline-block px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-xs mb-1">4단계 · 모둠 대표 사진 뽑기</span>
+              <h2 class="font-display text-2xl sm:text-3xl text-slate-800">⭐ 모둠별 베스트 컷 선정 (4~5장)</h2>
+            </div>
+            <!-- 모둠 수 조절 -->
+            <div class="flex items-center gap-2 bg-white px-3.5 py-2 rounded-2xl border-2 border-slate-200 text-sm font-bold">
+              <span>모둠 수:</span>
+              <button onclick="changeGroupCount(-1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200">-</button>
+              <span class="w-6 text-center text-indigo-600">${state.groupCount}</span>
+              <button onclick="changeGroupCount(1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200">+</button>
+            </div>
+          </div>
+
+          <!-- 모둠 선택 탭 -->
+          <div class="flex flex-wrap gap-2">
+            ${Array.from({ length: state.groupCount }, (_, i) => i + 1).map(num => `
+              <button onclick="selectActiveGroup(${num})"
+                class="px-5 py-2.5 rounded-2xl font-display text-lg transition ${
+                  num === g ? 'bg-indigo-500 text-white shadow-md scale-105' : 'bg-white border-2 border-slate-200 text-slate-600 hover:bg-indigo-50'
+                }">
+                ${num}모둠 <span class="text-xs ml-1 opacity-80">(${(state.groupBestCuts[num] || []).length})</span>
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- 모둠 전시 보드 -->
+          <div class="bg-gradient-to-br from-amber-50 to-yellow-50 border-3 border-amber-300 rounded-3xl p-5 shadow-inner">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display text-xl text-amber-900">🏆 ${g}모둠 베스트 컷 전시 보드 (${selectedPhotos.length}장 선택됨)</h3>
+              ${selectedPhotos.length >= 4 && selectedPhotos.length <= 5 ? `<span class="px-3 py-1 rounded-full bg-emerald-500 text-white text-xs font-bold">딱 좋아요! ✨</span>` : `<span class="text-xs text-amber-700 font-bold">4~5장을 고르면 좋아요</span>`}
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
+              ${selectedPhotos.length ? selectedPhotos.map((p, idx) => `
+                <div class="bg-white rounded-2xl p-2 shadow-md border-2 border-amber-200 relative">
+                  <span class="absolute -top-2 -left-2 w-7 h-7 rounded-full bg-amber-500 text-white font-display flex items-center justify-center shadow">${idx + 1}</span>
+                  <img src="${p.dataUrl}" class="w-full h-24 object-cover rounded-xl">
+                  <div class="font-bold text-xs text-slate-800 mt-1.5 truncate text-center">${p.title}</div>
+                </div>
+              `).join('') : `<div class="col-span-full text-center py-8 text-amber-700/60 font-bold">아래 전체 사진에서 하트(⭐)를 눌러 베스트 컷을 골라주세요!</div>`}
+            </div>
+          </div>
+
+          <!-- 전체 사진 선택 그리드 -->
+          <div class="bg-white rounded-3xl border-2 border-slate-200 p-5">
+            <h3 class="font-display text-lg text-slate-700 mb-3">📸 전체 사진에서 고르기 (터치하여 선택/해제)</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              ${state.photos.map(p => {
+                const picked = selectedIds.includes(p.id);
+                return `
+                  <button onclick="toggleBestCut('${p.id}')"
+                    class="text-left rounded-2xl overflow-hidden border-3 transition relative ${picked ? 'border-amber-400 ring-4 ring-amber-200 scale-[1.02]' : 'border-slate-200 hover:border-slate-300'}">
+                    <img src="${p.dataUrl}" class="w-full h-28 object-cover">
+                    <div class="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center text-lg shadow ${picked ? 'bg-amber-400 text-white' : 'bg-white/80 text-slate-400'}">
+                      ${picked ? '⭐' : '☆'}
+                    </div>
+                    <div class="p-2.5 bg-white">
+                      <div class="font-bold text-sm text-slate-800 truncate">${p.title}</div>
+                      <div class="text-xs text-slate-400">${p.month || '추억'}</div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function changeGroupCount(delta) {
+      const next = Math.min(6, Math.max(1, state.groupCount + delta));
+      state.groupCount = next;
+      if (state.activeGroup > next) state.activeGroup = next;
+      await saveState();
+      SoundFX.click();
+      renderStep4(document.getElementById('stage-container'));
+    }
+
+    async function selectActiveGroup(num) {
+      state.activeGroup = num;
+      await saveState();
+      SoundFX.click();
+      renderStep4(document.getElementById('stage-container'));
+    }
+
+    async function toggleBestCut(photoId) {
+      const g = state.activeGroup;
+      if (!state.groupBestCuts[g]) state.groupBestCuts[g] = [];
+      const idx = state.groupBestCuts[g].indexOf(photoId);
+      if (idx >= 0) {
+        state.groupBestCuts[g].splice(idx, 1);
+        SoundFX.click();
+      } else {
+        if (state.groupBestCuts[g].length >= 6) {
+          showToast('모둠당 최대 6장까지 고를 수 있어요!', 'warn');
+          return;
+        }
+        state.groupBestCuts[g].push(photoId);
+        SoundFX.pop();
+      }
+      await saveState();
+      renderStep4(document.getElementById('stage-container'));
+    }
+
+    /* =========================================================================
+       [5단계] 책상 위 표와 그래프 & 놀잇감 투표
+       ========================================================================= */
+    function getCurrentGraphItems() {
+      if (state.graph.mode === 'season') {
+        return SEASONS.map(s => ({
+          id: s.key,
+          label: `${s.icon} ${s.name}`,
+          count: getSeasonCount(s.key),
+          img: null,
+          toyStack: Array(getSeasonCount(s.key)).fill(s.icon)
+        }));
+      } else {
+        const g = state.activeGroup;
+        const gData = state.graph.groupGraphs[g];
+        const ids = state.groupBestCuts[g] || [];
+        return ids.map(id => {
+          const p = state.photos.find(ph => ph.id === id);
+          if (!p) return null;
+          const votes = gData.votes[id] || []; // 놀잇감 아이콘 배열
+          return {
+            id: p.id,
+            label: p.title,
+            count: votes.length,
+            img: p.dataUrl,
+            toyStack: votes
+          };
+        }).filter(Boolean);
+      }
+    }
+
+    function renderStep5(container) {
+      const isBestCut = state.graph.mode === 'bestcut';
+      const g = state.activeGroup;
+      const gMeta = isBestCut ? state.graph.groupGraphs[g] : state.graph.seasonGraph;
+      const items = getCurrentGraphItems();
+      const total = items.reduce((sum, it) => sum + it.count, 0);
+      const maxVal = Math.max(5, ...items.map(it => it.count));
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <!-- 상단 모드 전환 & 옆 모둠 이동 -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="inline-block px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs mb-1">5단계 · 수학(표와 그래프)</span>
+              <h2 class="font-display text-2xl sm:text-3xl text-slate-800">📊 책상 위 표와 그래프 & 놀잇감 투표</h2>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- 데이터 모드 스위치 -->
+              <div class="bg-slate-200 p-1 rounded-2xl flex text-sm font-bold">
+                <button onclick="setGraphMode('bestcut')" class="px-3.5 py-2 rounded-xl transition ${isBestCut ? 'bg-white text-indigo-700 shadow' : 'text-slate-600'}">⭐ 모둠 베스트 컷 투표</button>
+                <button onclick="setGraphMode('season')" class="px-3.5 py-2 rounded-xl transition ${!isBestCut ? 'bg-white text-indigo-700 shadow' : 'text-slate-600'}">🌸 계절별 사진 수</button>
+              </div>
+              ${isBestCut ? `
+                <button onclick="moveNextGroupDesk()" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow active:scale-95 transition">
+                  🏃 옆 모둠 책상으로 이동 (${g}모둠 → ${(g % state.groupCount) + 1}모둠)
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- 자석 칠판 / 책상 작업 공간 -->
+          <div class="desk-board rounded-[2rem] p-4 sm:p-6 space-y-6">
+            <!-- 2학년 수학 필수 요소 입력 UI (제목, 단위) -->
+            <div class="bg-white/95 rounded-2xl p-4 border-2 border-indigo-200 shadow-sm grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+              <div class="md:col-span-3">
+                <label class="block text-xs font-extrabold text-indigo-600 mb-1">📌 그래프 제목 (필수 요소!)</label>
+                <input type="text" value="${gMeta.title}" oninput="updateGraphMeta('title', this.value)"
+                  class="w-full px-4 py-2.5 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 outline-none font-display text-xl text-slate-800"
+                  placeholder="예: 우리 모둠이 뽑은 최고의 기억">
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-indigo-600 mb-1">📏 단위 (명 / 장)</label>
+                <input type="text" value="${gMeta.unit}" oninput="updateGraphMeta('unit', this.value)"
+                  class="w-full px-4 py-2.5 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 outline-none font-bold text-center text-lg text-slate-800"
+                  placeholder="명">
+              </div>
+            </div>
+
+            <!-- 놀잇감 선택 패널 (베스트 컷 투표 모드일 때만) -->
+            ${isBestCut ? `
+              <div class="bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="font-display text-lg text-amber-900">🧸 투표할 놀잇감을 고른 뒤, 아래 사진 칸을 터치하세요!</div>
+                <div class="flex flex-wrap gap-2">
+                  ${TOYS.map(t => `
+                    <button onclick="selectToy('${t.id}')"
+                      class="px-3.5 py-2 rounded-xl border-2 flex items-center gap-1.5 font-bold text-sm transition active:scale-95 ${
+                        state.graph.selectedToy === t.id ? 'bg-amber-400 border-amber-600 text-white shadow-md scale-105' : 'bg-white border-amber-200 text-slate-700 hover:bg-amber-100'
+                      }">
+                      <span class="text-xl">${t.icon}</span>
+                      <span>${t.name}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            ${items.length === 0 ? `
+              <div class="bg-white rounded-3xl p-10 text-center text-slate-500 font-bold">
+                ${g}모둠에 선정된 베스트 컷이 아직 없어요! [4. 베스트 컷] 단계에서 사진을 먼저 골라주세요.
+              </div>
+            ` : `
+              <!-- 분할 뷰: 그림(놀잇감) 그래프 & 표(Table) 실시간 연동 -->
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- 왼쪽: 그림(놀잇감) 그래프 -->
+                <div class="lg:col-span-7 bg-white rounded-3xl border-2 border-slate-200 p-4 sm:p-5 shadow-sm">
+                  <div class="text-center font-display text-xl text-slate-800 mb-4 pb-2 border-b-2 border-dashed border-slate-200">
+                    ${gMeta.title || '(제목을 입력해 주세요)'}
+                  </div>
+
+                  <div class="flex items-end gap-2 sm:gap-4 pt-2 overflow-x-auto pb-2">
+                    <!-- 세로축 수량 눈금 -->
+                    <div class="flex flex-col justify-between items-end pr-2 border-r-2 border-slate-300 text-xs font-bold text-slate-400 self-stretch pb-20">
+                      <span>${maxVal}${gMeta.unit}</span>
+                      <span>${Math.ceil(maxVal / 2)}${gMeta.unit}</span>
+                      <span>0</span>
+                    </div>
+
+                    <!-- 항목별 막대(놀잇감 쌓기) -->
+                    <div class="flex-1 grid gap-2 sm:gap-3" style="grid-template-columns: repeat(${items.length}, minmax(76px, 1fr));">
+                      ${items.map(it => `
+                        <div class="flex flex-col items-center">
+                          <!-- 놀잇감 쌓이는 영역 (클릭 시 투표) -->
+                          <div ${isBestCut ? `onclick="voteToy('${it.id}')"` : ''}
+                            class="w-full min-h-[210px] rounded-2xl border-2 border-dashed ${isBestCut ? 'border-indigo-200 hover:border-indigo-400 hover:bg-indigo-50/50 cursor-pointer' : 'border-slate-200 bg-slate-50/50'} p-1.5 flex flex-col-reverse items-center justify-start gap-1 transition">
+                            ${it.toyStack.map(icon => `<span class="text-2xl sm:text-3xl leading-none animate-pop">${icon}</span>`).join('')}
+                            ${it.count === 0 && isBestCut ? `<span class="text-[11px] text-indigo-400 font-bold my-auto text-center">터치하여<br>투표!</span>` : ''}
+                          </div>
+
+                          <!-- 가로축 항목 (사진/이름) & 취소 버튼 -->
+                          <div class="mt-2 w-full text-center space-y-1">
+                            ${it.img ? `<img src="${it.img}" class="w-12 h-9 object-cover rounded-lg mx-auto border border-slate-200">` : ''}
+                            <div class="text-xs font-bold text-slate-700 truncate px-1" title="${it.label}">${it.label}</div>
+                            ${isBestCut ? `
+                              <div class="flex items-center justify-center gap-1 pt-0.5">
+                                <button onclick="unvoteToy('${it.id}')" class="w-6 h-6 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs">-</button>
+                                <button onclick="voteToy('${it.id}')" class="w-6 h-6 rounded-full bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold text-xs">+</button>
+                              </div>
+                            ` : ''}
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 오른쪽: 실시간 연동 표(Table) -->
+                <div class="lg:col-span-5 bg-white rounded-3xl border-2 border-slate-200 p-4 sm:p-5 shadow-sm">
+                  <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-display text-lg text-slate-800">📋 실시간 정리 표</h3>
+                    <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full">단위: ${gMeta.unit || '개'}</span>
+                  </div>
+                  <div class="overflow-hidden rounded-2xl border-2 border-slate-300">
+                    <table class="w-full text-sm sm:text-base">
+                      <thead class="bg-indigo-50 text-indigo-900">
+                        <tr>
+                          <th class="py-2.5 px-3 text-left border-b-2 border-r border-slate-300">항목</th>
+                          <th class="py-2.5 px-3 text-center border-b-2 border-slate-300 w-24">수량 (${gMeta.unit})</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-200">
+                        ${items.map(it => `
+                          <tr class="hover:bg-slate-50">
+                            <td class="py-2.5 px-3 font-bold text-slate-700 border-r border-slate-200">${it.label}</td>
+                            <td class="py-2.5 px-3 text-center font-display text-xl text-indigo-600">${it.count}</td>
+                          </tr>
+                        `).join('')}
+                      </tbody>
+                      <tfoot class="bg-amber-50 font-bold">
+                        <tr>
+                          <td class="py-3 px-3 text-amber-900 border-t-2 border-r border-slate-300">합계</td>
+                          <td class="py-3 px-3 text-center font-display text-2xl text-amber-700 border-t-2 border-slate-300">${total}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    async function setGraphMode(mode) {
+      state.graph.mode = mode;
+      SoundFX.click();
+      await saveState();
+      renderStep5(document.getElementById('stage-container'));
+    }
+
+    async function moveNextGroupDesk() {
+      state.activeGroup = (state.activeGroup % state.groupCount) + 1;
+      SoundFX.pop();
+      await saveState();
+      showToast(`${state.activeGroup}모둠 책상으로 이동했어요! 🏃`, 'info');
+      renderStep5(document.getElementById('stage-container'));
+    }
+
+    async function selectToy(toyId) {
+      state.graph.selectedToy = toyId;
+      SoundFX.click();
+      await saveState();
+      renderStep5(document.getElementById('stage-container'));
+    }
+
+    async function updateGraphMeta(field, value) {
+      if (state.graph.mode === 'bestcut') {
+        state.graph.groupGraphs[state.activeGroup][field] = value;
+      } else {
+        state.graph.seasonGraph[field] = value;
+      }
+      await saveState();
+    }
+
+    async function voteToy(photoId) {
+      const g = state.activeGroup;
+      const votes = state.graph.groupGraphs[g].votes;
+      if (!votes[photoId]) votes[photoId] = [];
+      if (votes[photoId].length >= 15) {
+        showToast('한 항목에 최대 15개까지 쌓을 수 있어요!', 'warn');
+        return;
+      }
+      const toy = TOYS.find(t => t.id === state.graph.selectedToy) || TOYS[0];
+      votes[photoId].push(toy.icon);
+      SoundFX.toy();
+      await saveState();
+      renderStep5(document.getElementById('stage-container'));
+    }
+
+    async function unvoteToy(photoId) {
+      const g = state.activeGroup;
+      const votes = state.graph.groupGraphs[g].votes;
+      if (votes[photoId] && votes[photoId].length > 0) {
+        votes[photoId].pop();
+        SoundFX.click();
+        await saveState();
+        renderStep5(document.getElementById('stage-container'));
+      }
+    }
+
+    /* =========================================================================
+       [6단계] IB 학습자상 성찰 & 생생 뉴스 발표 모드
+       ========================================================================= */
+    function renderStep6(container) {
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="inline-block px-3.5 py-1 rounded-full bg-purple-100 text-purple-800 font-bold text-xs mb-1">6단계 · 마무리 & 발표</span>
+              <h2 class="font-display text-2xl sm:text-3xl text-slate-800">📺 IB 학습자상 성찰 & 생생 뉴스 발표</h2>
+            </div>
+            <button onclick="openNewsMode()" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 text-white font-display text-xl shadow-lg active:scale-95 transition flex items-center gap-2">
+              <span>📺</span>
+              <span>생생 뉴스 발표 모드 켜기</span>
+            </button>
+          </div>
+
+          <!-- 3가지 IB 학습자상 성찰 카드 -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            ${IB_PROFILES.map(p => {
+              const data = state.ib[p.key] || { stamped: false, text: '' };
+              return `
+                <div class="relative bg-gradient-to-br ${p.color} border-3 ${p.border} rounded-3xl p-5 shadow-sm flex flex-col justify-between gap-4">
+                  <div>
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-4xl">${p.icon}</span>
+                      <button onclick="toggleIBStamp('${p.key}')"
+                        class="px-3.5 py-1.5 rounded-full text-xs font-bold shadow-sm transition active:scale-90 ${data.stamped ? 'bg-amber-400 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-amber-50'}">
+                        ${data.stamped ? '🏅 도장 쾅!' : '도장 찍기'}
+                      </button>
+                    </div>
+                    <h3 class="font-display text-2xl text-slate-800">${p.title}</h3>
+                    <div class="text-xs font-bold text-slate-500 mb-3">${p.en}</div>
+                    <p class="text-xs text-slate-600 leading-relaxed mb-3">${p.prompt}</p>
+                  </div>
+
+                  <textarea rows="3" oninput="updateIBText('${p.key}', this.value)"
+                    class="w-full p-3 rounded-2xl bg-white/90 border-2 border-white focus:border-indigo-400 outline-none text-sm font-medium resize-none shadow-inner"
+                    placeholder="오늘 나의 한 줄 성찰을 적어보세요!">${data.text}</textarea>
+
+                  ${data.stamped ? `
+                    <div class="pointer-events-none absolute top-14 right-4 w-20 h-20 rounded-full border-4 border-rose-500/80 bg-rose-50/80 flex flex-col items-center justify-center text-rose-600 font-display text-sm animate-stamp shadow">
+                      <span>참 잘했어요</span>
+                      <span class="text-lg">⭐</span>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    async function toggleIBStamp(key) {
+      state.ib[key].stamped = !state.ib[key].stamped;
+      if (state.ib[key].stamped) SoundFX.stamp(); else SoundFX.click();
+      await saveState();
+      renderStep6(document.getElementById('stage-container'));
+    }
+
+    async function updateIBText(key, val) {
+      state.ib[key].text = val;
+      await saveState();
+    }
+
+    /* =========================================================================
+       생생 뉴스 발표 모드 오버레이 & 인쇄
+       ========================================================================= */
+    function openNewsMode() {
+      SoundFX.success();
+      const overlay = document.getElementById('news-overlay');
+      const g = state.activeGroup;
+      const isBestCut = state.graph.mode === 'bestcut';
+      const gMeta = isBestCut ? state.graph.groupGraphs[g] : state.graph.seasonGraph;
+      const items = getCurrentGraphItems();
+      const total = items.reduce((s, i) => s + i.count, 0);
+      const bestPhotos = (state.groupBestCuts[g] || []).map(id => state.photos.find(p => p.id === id)).filter(Boolean);
+      const topItem = [...items].sort((a, b) => b.count - a.count)[0];
+
+      overlay.innerHTML = `
+        <!-- 뉴스 상단 방송국 헤더 -->
+        <div class="bg-gradient-to-r from-red-700 via-red-600 to-rose-600 text-white px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+          <div class="flex items-center gap-3">
+            <span class="px-3 py-1 rounded-lg bg-white text-red-600 font-black text-sm tracking-wider animate-pulse">LIVE</span>
+            <h1 class="font-display text-2xl sm:text-3xl tracking-wide">📺 2학년 생생 기억 뉴스</h1>
+          </div>
+          <div class="no-print flex items-center gap-2">
+            <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-white/20 hover:bg-white/30 font-bold text-sm transition">🖨️ 인쇄 / PDF 저장</button>
+            <button onclick="closeNewsMode()" class="px-4 py-2 rounded-xl bg-slate-900/60 hover:bg-slate-900 font-bold text-sm transition">✕ 발표 끝내기</button>
+          </div>
+        </div>
+
+        <!-- 뉴스 본문 콘텐츠 -->
+        <div class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-6 text-white">
+          <!-- 헤드라인 -->
+          <div class="bg-slate-800/90 border-l-8 border-amber-400 rounded-2xl p-4 sm:p-5">
+            <div class="text-amber-400 text-xs font-bold uppercase tracking-wider mb-1">BREAKING MEMORY NEWS</div>
+            <div class="font-display text-2xl sm:text-3xl">
+              "${gMeta.title}" — 가장 많은 선택을 받은 기억은 <span class="text-amber-300">${topItem ? topItem.label : '우리의 추억'}</span> (${topItem ? topItem.count : 0}${gMeta.unit})!
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- 왼쪽: 베스트 컷 갤러리 -->
+            <div class="lg:col-span-6 bg-white text-slate-800 rounded-3xl p-5 shadow-xl">
+              <h2 class="font-display text-xl text-indigo-900 mb-3">⭐ ${g}모둠 선정 베스트 컷</h2>
+              <div class="grid grid-cols-2 gap-3">
+                ${(bestPhotos.length ? bestPhotos : state.photos.slice(0, 4)).map(p => `
+                  <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                    <img src="${p.dataUrl}" class="w-full h-28 object-cover">
+                    <div class="p-2">
+                      <div class="font-bold text-xs truncate">${p.title}</div>
+                      ${p.memo ? `<div class="text-[11px] text-slate-500 line-clamp-1">${p.memo}</div>` : ''}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- 오른쪽: 완성된 표와 그래프 요약 -->
+            <div class="lg:col-span-6 bg-white text-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+              <h2 class="font-display text-xl text-indigo-900">📊 ${gMeta.title}</h2>
+              <div class="space-y-2.5">
+                ${items.map(it => {
+                  const pct = total > 0 ? Math.round((it.count / total) * 100) : 0;
+                  return `
+                    <div>
+                      <div class="flex justify-between text-sm font-bold mb-1">
+                        <span>${it.label}</span>
+                        <span class="text-indigo-600">${it.count}${gMeta.unit} (${pct}%)</span>
+                      </div>
+                      <div class="w-full h-7 bg-slate-100 rounded-xl overflow-hidden flex items-center px-2 gap-1">
+                        ${it.toyStack.slice(0, 12).map(ic => `<span class="text-lg">${ic}</span>`).join('')}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              <div class="text-right font-display text-lg text-amber-700 pt-2 border-t border-slate-200">
+                전체 합계: ${total}${gMeta.unit}
+              </div>
+            </div>
+          </div>
+
+          <!-- IB 학습자상 성찰 요약 -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            ${IB_PROFILES.map(p => {
+              const d = state.ib[p.key] || { stamped: false, text: '' };
+              return `
+                <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="font-display text-lg text-amber-300">${p.icon} ${p.title}</span>
+                    ${d.stamped ? '<span class="text-xs px-2 py-0.5 rounded-full bg-rose-500 text-white font-bold">도장 완료 ⭐</span>' : ''}
+                  </div>
+                  <p class="text-sm text-slate-200">${d.text || '우리 반 모두 멋지게 참여했어요!'}</p>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- 하단 뉴스 자막 티커 -->
+        <div class="no-print bg-amber-400 text-slate-900 py-2.5 overflow-hidden font-bold text-sm sm:text-base">
+          <div class="news-ticker">
+            📢 [2학년 생생 기억 뉴스] 1년 동안 함께 웃고 자란 우리 반의 소중한 추억들을 사진과 표, 그래프로 멋지게 정리했습니다! · 오늘의 베스트 컷과 성찰 이야기를 친구들과 함께 나누어 보아요! ✨
+          </div>
+        </div>
+      `;
+
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function closeNewsMode() {
+      const overlay = document.getElementById('news-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    /* =========================================================================
+       10. 앱 초기화 실행
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', async () => {
+      await loadState();
+      renderStepNav();
+      renderCurrentStep();
+    });
+  </script>
+</body>
+</html>
